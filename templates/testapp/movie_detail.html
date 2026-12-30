@@ -1,0 +1,201 @@
+{% extends 'testapp/base.html' %}
+
+{% block title %}{{ movie.moviename }} ({{ movie.rdate|date:"Y" }}) &mdash; Abhi Movies{% endblock %}
+{% block header_class %}is-overlay{% endblock %}
+
+{% block content %}
+<section class="detail-hero" style="padding-top: calc(var(--nav-height) + 2rem);">
+    {% if movie.effective_backdrop %}
+    <div class="detail-backdrop" style="background-image: url('{{ movie.effective_backdrop }}');"></div>
+    {% endif %}
+    <div class="detail-vignette"></div>
+
+    <div class="container detail-inner">
+        <a class="back-link" href="{% url 'list_movies' %}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M11 18l-6-6 6-6"></path>
+            </svg>
+            Back to Browse
+        </a>
+
+        <div class="detail-layout">
+            <div class="detail-poster-card">
+                {% if movie.poster_url %}
+                <img src="{{ movie.poster_url }}" alt="{{ movie.moviename }} poster">
+                {% else %}
+                <div class="poster-fallback poster-tone-0">
+                    <span class="poster-fallback-monogram">{{ movie.moviename|slice:":1" }}</span>
+                    <span class="poster-fallback-title">{{ movie.moviename }}</span>
+                    <span class="poster-fallback-sub">{{ movie.rdate|date:"Y" }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="detail-info">
+                <div class="hero-meta-row" style="margin-bottom: 0;">
+                    {% if movie.genre %}
+                    <a class="meta-pill" href="{% url 'list_movies' %}?genre={{ movie.genre|urlencode }}">{{ movie.genre }}</a>
+                    {% endif %}
+                    {% if movie.language %}
+                    <span class="meta-pill">{{ movie.language }}</span>
+                    {% endif %}
+                    <span>{{ movie.rdate|date:"F j, Y" }}</span>
+                    {% if movie.runtime_display %}
+                    <span class="meta-dot">&bull;</span>
+                    <span>{{ movie.runtime_display }}</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="detail-title">{{ movie.moviename }}</h1>
+
+                <div class="detail-rating-panel">
+                    <span class="imdb-badge" style="font-size: 0.95rem; padding: 0.35rem 0.7rem;">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8-5.1-4.7 6.9-.8z"></path>
+                        </svg>
+                        Score
+                    </span>
+                    <div class="detail-score-num">
+                        <strong>{{ movie.rating }}</strong>
+                        <span>/ 10</span>
+                    </div>
+                    <div class="detail-score-copy">
+                        <span class="detail-score-label">{{ movie.rating_label }}</span>
+                        <div class="rating-meter" aria-hidden="true">
+                            <div class="rating-meter-fill rating-meter-fill--{{ movie.rating_tier }}" style="width: {% widthratio movie.rating 10 100 %}%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if movie.synopsis %}
+                <div class="detail-synopsis-block">
+                    <h2>Synopsis</h2>
+                    <p>{{ movie.synopsis }}</p>
+                </div>
+                {% endif %}
+
+                <div class="detail-actions">
+                    {% if movie.trailer_url %}
+                    <a class="btn btn-light btn-lg" href="{{ movie.trailer_url }}" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M8 5v14l11-7z"></path>
+                        </svg>
+                        Watch Trailer
+                    </a>
+                    {% endif %}
+
+                    <form method="post" action="{% url 'toggle_watchlist' movie.pk %}" data-watchlist-form>
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="btn btn-glass btn-lg {% if movie.is_watchlist %}is-saved{% endif %}" type="submit" aria-pressed="{% if movie.is_watchlist %}true{% else %}false{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="{% if movie.is_watchlist %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+                            </svg>
+                            <span data-watchlist-label>{% if movie.is_watchlist %}In Watchlist{% else %}Watchlist{% endif %}</span>
+                        </button>
+                    </form>
+
+                    <a class="btn btn-secondary btn-lg" href="{% url 'edit_movie' movie.pk %}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                        </svg>
+                        Edit
+                    </a>
+
+                    <button
+                        class="btn btn-ghost btn-lg"
+                        type="button"
+                        style="color: var(--danger); border-color: rgba(248, 113, 113, 0.3);"
+                        data-delete-trigger
+                        data-delete-url="{% url 'delete_movie' movie.pk %}"
+                        data-delete-title="{{ movie.moviename }}"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path>
+                        </svg>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container detail-body">
+    <section aria-labelledby="cast-heading">
+        <div class="shelf-header">
+            <h2 id="cast-heading" class="shelf-title"><span class="shelf-bar" aria-hidden="true"></span>Cast &amp; Crew</h2>
+        </div>
+
+        <div class="cast-grid">
+            <div class="cast-card">
+                <div class="cast-avatar" aria-hidden="true">{{ movie.hero|slice:":1" }}</div>
+                <div>
+                    <div class="cast-name">{{ movie.hero }}</div>
+                    <div class="cast-role">Lead Actor (Hero)</div>
+                </div>
+            </div>
+
+            <div class="cast-card">
+                <div class="cast-avatar" aria-hidden="true">{{ movie.heroine|slice:":1" }}</div>
+                <div>
+                    <div class="cast-name">{{ movie.heroine }}</div>
+                    <div class="cast-role">Lead Actress (Heroine)</div>
+                </div>
+            </div>
+
+            {% if movie.director %}
+            <div class="cast-card">
+                <div class="cast-avatar" aria-hidden="true">{{ movie.director|slice:":1" }}</div>
+                <div>
+                    <div class="cast-name">{{ movie.director }}</div>
+                    <div class="cast-role">Director</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if related_movies %}
+    <section aria-labelledby="related-heading">
+        <div class="shelf-header">
+            <div>
+                <h2 id="related-heading" class="shelf-title"><span class="shelf-bar" aria-hidden="true"></span>More Like This</h2>
+                <p class="shelf-subtitle">Explore other films in your collection.</p>
+            </div>
+            <a class="shelf-link" href="{% url 'list_movies' %}">Browse all</a>
+        </div>
+
+        <div class="shelf-row">
+            {% for related in related_movies %}
+            {% cycle '0' '1' '2' '3' '4' as rel_tone silent %}
+            {% include 'testapp/includes/poster_card.html' with movie=related tone=rel_tone %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" data-delete-modal aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-dialog">
+        <div class="modal-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path>
+            </svg>
+        </div>
+        <h2 id="delete-modal-title" class="modal-title">Delete movie?</h2>
+        <p class="modal-text">
+            Are you sure you want to permanently remove <strong data-delete-name>{{ movie.moviename }}</strong> from Abhi Movies?
+        </p>
+        <form method="post" data-delete-form action="{% url 'delete_movie' movie.pk %}">
+            {% csrf_token %}
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" data-modal-cancel>Cancel</button>
+                <button class="btn btn-danger" type="submit">Delete Movie</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

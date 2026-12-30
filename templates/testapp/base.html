@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Abhi Movies{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/movie.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header {% block header_class %}{% endblock %}">
+        <div class="container navbar">
+            <a class="brand" href="{% url 'home' %}" aria-label="Abhi Movies Home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+                        <path d="M7 4v16M17 4v16M2 9h5M17 9h5M2 15h5M17 15h5"></path>
+                    </svg>
+                </span>
+                <span>Abhi <span class="brand-accent">Movies</span></span>
+            </a>
+
+            <form class="nav-search" method="get" action="{% url 'list_movies' %}" role="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                </svg>
+                <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search movies, cast, genre..." aria-label="Search movies">
+            </form>
+
+            <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M4 7h16M4 12h16M4 17h16"></path>
+                </svg>
+            </button>
+
+            <nav class="nav-links" data-nav-links aria-label="Primary">
+                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'home' %}">
+                    Home
+                </a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'list_movies' %}is-active{% endif %}" href="{% url 'list_movies' %}">
+                    Browse
+                </a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'watchlist' %}is-active{% endif %}" href="{% url 'watchlist' %}">
+                    Watchlist
+                    <span class="nav-badge" data-watchlist-count {% if not watchlist_count %}style="display:none;"{% endif %}>{{ watchlist_count|default:0 }}</span>
+                </a>
+                <a class="btn btn-primary btn-sm nav-cta" href="{% url 'add_movie' %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                        <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                    Add Movie
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    {% if messages %}
+    <div class="toast-container" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="toast {% if 'error' in message.tags %}toast--error{% else %}toast--success{% endif %}" data-toast>
+            <div class="toast-body">
+                <span class="toast-icon" aria-hidden="true">
+                    {% if 'error' in message.tags %}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <path d="M18 6 6 18M6 6l12 12"></path>
+                    </svg>
+                    {% else %}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m5 12 5 5L20 7"></path>
+                    </svg>
+                    {% endif %}
+                </span>
+                <span>{{ message }}</span>
+            </div>
+            <button class="toast-close" type="button" data-toast-close aria-label="Dismiss notification">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main id="main-content" class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>Abhi Movies &middot; Discover, rate &amp; curate cinema.</span>
+            <div class="footer-links">
+                <a href="{% url 'home' %}">Home</a>
+                <a href="{% url 'list_movies' %}">Browse Movies</a>
+                <a href="{% url 'watchlist' %}">Watchlist</a>
+                <a href="{% url 'add_movie' %}">Add Movie</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/movie.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

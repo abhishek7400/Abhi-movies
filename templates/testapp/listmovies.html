@@ -1,0 +1,223 @@
+{% extends 'testapp/base.html' %}
+
+{% block title %}{% if is_watchlist_page %}My Watchlist{% else %}Browse Movies{% endif %} &mdash; Abhi Movies{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <div class="page-title-row">
+                    <h1 class="page-title">{% if is_watchlist_page %}My Watchlist{% else %}Browse Movies{% endif %}</h1>
+                    <span class="count-pill">{{ result_count }}{% if not is_watchlist_page %} of {{ total_all }}{% endif %}</span>
+                </div>
+                <p class="page-subtitle">
+                    {% if is_watchlist_page %}
+                        Films saved for your next movie night.
+                    {% elif avg_rating is not None %}
+                        Average rating for this selection: <strong style="color: var(--accent);">{{ avg_rating }}/10</strong>
+                    {% else %}
+                        Explore every title, filter by genre, or search cast and directors.
+                    {% endif %}
+                </p>
+            </div>
+            <a class="btn btn-primary" href="{% url 'add_movie' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                Add Movie
+            </a>
+        </div>
+
+        {% if not is_watchlist_page %}
+        {% if genres %}
+        <div class="genre-strip" style="padding-top: 0.25rem;" aria-label="Filter by genre">
+            <a class="genre-chip {% if not active_genre %}is-active{% endif %}" href="{% url 'list_movies' %}{% if query %}?q={{ query|urlencode }}&sort={{ sort_key }}{% endif %}">All Genres</a>
+            {% for g in genres %}
+            <a class="genre-chip {% if active_genre|lower == g|lower %}is-active{% endif %}" href="{% url 'list_movies' %}?genre={{ g|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}&sort={{ sort_key }}">{{ g }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form class="toolbar" method="get" action="{% url 'list_movies' %}" role="search" aria-label="Search and sort movies">
+            {% if active_genre %}<input type="hidden" name="genre" value="{{ active_genre }}">{% endif %}
+            <div class="search-field">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                </svg>
+                <input
+                    class="search-input"
+                    type="search"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Search title, hero, heroine, director, genre..."
+                    aria-label="Search movies"
+                >
+                {% if query %}
+                <a class="search-clear" href="{% url 'list_movies' %}?sort={{ sort_key }}{% if active_genre %}&genre={{ active_genre|urlencode }}{% endif %}" aria-label="Clear search">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M18 6 6 18M6 6l12 12"></path>
+                    </svg>
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="toolbar-controls">
+                <label class="sr-only" for="sort-select">Sort movies</label>
+                <select id="sort-select" class="sort-select" name="sort" data-auto-submit>
+                    <option value="date_desc" {% if sort_key == 'date_desc' %}selected{% endif %}>Newest Release</option>
+                    <option value="date_asc" {% if sort_key == 'date_asc' %}selected{% endif %}>Oldest Release</option>
+                    <option value="rating_desc" {% if sort_key == 'rating_desc' %}selected{% endif %}>Highest Rated</option>
+                    <option value="rating_asc" {% if sort_key == 'rating_asc' %}selected{% endif %}>Lowest Rated</option>
+                    <option value="name_asc" {% if sort_key == 'name_asc' %}selected{% endif %}>Title (A–Z)</option>
+                </select>
+
+                <button class="btn btn-secondary" type="submit">Apply</button>
+
+                <div class="view-toggle" role="group" aria-label="Display layout">
+                    <button class="view-toggle-btn is-active" type="button" data-view-btn="grid" aria-label="Poster grid view" aria-pressed="true" title="Poster grid">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                        </svg>
+                    </button>
+                    <button class="view-toggle-btn" type="button" data-view-btn="table" aria-label="List view" aria-pressed="false" title="List view">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </form>
+        {% endif %}
+
+        {% if movies_list %}
+        <div data-view-container data-view="grid">
+            <!-- Portrait Poster Grid View -->
+            <div class="poster-grid movies-grid-view">
+                {% for movie in movies_list %}
+                {% cycle '0' '1' '2' '3' '4' as grid_tone silent %}
+                {% include 'testapp/includes/poster_card.html' with movie=movie tone=grid_tone %}
+                {% endfor %}
+            </div>
+
+            <!-- Compact List View -->
+            <div class="movie-list-stack movies-table-view">
+                {% for movie in movies_list %}
+                <article class="movie-list-row">
+                    <a class="list-thumb" href="{% url 'movie_detail' movie.pk %}">
+                        {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.moviename }} poster" loading="lazy">
+                        {% else %}
+                        <div class="poster-fallback poster-tone-{% cycle '0' '1' '2' '3' '4' %}" style="padding: 0.3rem; justify-content: center; align-items: center;">
+                            <span style="font-family: var(--font-display); font-weight: 700; font-size: 1.3rem;">{{ movie.moviename|slice:":1" }}</span>
+                        </div>
+                        {% endif %}
+                    </a>
+
+                    <div>
+                        <a class="list-title" href="{% url 'movie_detail' movie.pk %}">{{ movie.moviename }}</a>
+                        <div class="list-sub">
+                            {{ movie.rdate|date:"M j, Y" }}
+                            {% if movie.genre %}&middot; {{ movie.genre }}{% endif %}
+                            {% if movie.language %}&middot; {{ movie.language }}{% endif %}
+                            {% if movie.runtime_display %}&middot; {{ movie.runtime_display }}{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="list-cast">
+                        {{ movie.hero }}, {{ movie.heroine }}
+                    </div>
+
+                    <div class="list-rating-col">
+                        <span class="imdb-badge">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8-5.1-4.7 6.9-.8z"></path>
+                            </svg>
+                            {{ movie.rating }}/10
+                        </span>
+                    </div>
+
+                    <div class="list-actions">
+                        <a class="btn-icon" href="{% url 'edit_movie' movie.pk %}" aria-label="Edit {{ movie.moviename }}" title="Edit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                            </svg>
+                        </a>
+                        <button
+                            class="btn-icon btn-icon--danger"
+                            type="button"
+                            data-delete-trigger
+                            data-delete-url="{% url 'delete_movie' movie.pk %}"
+                            data-delete-title="{{ movie.moviename }}"
+                            aria-label="Delete {{ movie.moviename }}"
+                            title="Delete"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div class="modal-backdrop" data-delete-modal aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+            <div class="modal-dialog">
+                <div class="modal-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path>
+                    </svg>
+                </div>
+                <h2 id="delete-modal-title" class="modal-title">Delete movie?</h2>
+                <p class="modal-text">
+                    Are you sure you want to remove <strong data-delete-name>this movie</strong> from your catalog? This action cannot be undone.
+                </p>
+                <form method="post" data-delete-form action="">
+                    {% csrf_token %}
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" type="button" data-modal-cancel>Cancel</button>
+                        <button class="btn btn-danger" type="submit">Delete Movie</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+                    <path d="M7 4v16M17 4v16M2 12h20"></path>
+                </svg>
+            </div>
+            {% if is_watchlist_page %}
+                <h2>Your watchlist is empty</h2>
+                <p>Click the bookmark icon on any movie poster to save it here for later.</p>
+                <div class="empty-actions">
+                    <a class="btn btn-primary" href="{% url 'list_movies' %}">Browse Movies</a>
+                </div>
+            {% elif query or active_genre %}
+                <h2>No matching movies</h2>
+                <p>We couldn't find any titles matching your current filters. Try clearing the search or choosing another genre.</p>
+                <div class="empty-actions">
+                    <a class="btn btn-secondary" href="{% url 'list_movies' %}">Reset Filters</a>
+                    <a class="btn btn-primary" href="{% url 'add_movie' %}">Add Movie</a>
+                </div>
+            {% else %}
+                <h2>No movies yet</h2>
+                <p>Start building your cinema library by adding your first movie.</p>
+                <div class="empty-actions">
+                    <a class="btn btn-primary" href="{% url 'add_movie' %}">Add First Movie</a>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

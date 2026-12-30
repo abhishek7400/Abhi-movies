@@ -1,0 +1,207 @@
+{% extends 'testapp/base.html' %}
+
+{% block title %}{{ page_title }} &mdash; Abhi Movies{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <a class="back-link" href="{% if is_edit %}{% url 'movie_detail' movie.pk %}{% else %}{% url 'list_movies' %}{% endif %}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M11 18l-6-6 6-6"></path>
+            </svg>
+            {% if is_edit %}Back to {{ movie.moviename }}{% else %}Back to Browse{% endif %}
+        </a>
+
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{{ page_title }}</h1>
+                <p class="page-subtitle">
+                    {% if is_edit %}
+                        Update artwork, cast credits, synopsis, rating, or visibility settings.
+                    {% else %}
+                        Add a film with full movie-page details including genre, runtime, synopsis, and poster art.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="form-layout">
+            <div class="form-card">
+                <form method="post" novalidate data-movie-form>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="form-section">
+                        <h2 class="form-section-title">Movie Info</h2>
+                        <div class="form-grid">
+                            <div class="form-field form-field--full {% if form.moviename.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.moviename.id_for_label }}">{{ form.moviename.label }}</label>
+                                {{ form.moviename }}
+                                {% for error in form.moviename.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.rdate.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.rdate.id_for_label }}">{{ form.rdate.label }}</label>
+                                {{ form.rdate }}
+                                {% for error in form.rdate.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.genre.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.genre.id_for_label }}">{{ form.genre.label }}</label>
+                                {{ form.genre }}
+                                {% for error in form.genre.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.language.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.language.id_for_label }}">{{ form.language.label }}</label>
+                                {{ form.language }}
+                                {% for error in form.language.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.duration.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.duration.id_for_label }}">{{ form.duration.label }}</label>
+                                {{ form.duration }}
+                                {% for error in form.duration.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2 class="form-section-title">Cast &amp; Crew</h2>
+                        <div class="form-grid">
+                            <div class="form-field {% if form.hero.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.hero.id_for_label }}">{{ form.hero.label }}</label>
+                                {{ form.hero }}
+                                {% for error in form.hero.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.heroine.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.heroine.id_for_label }}">{{ form.heroine.label }}</label>
+                                {{ form.heroine }}
+                                {% for error in form.heroine.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field form-field--full {% if form.director.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.director.id_for_label }}">{{ form.director.label }}</label>
+                                {{ form.director }}
+                                {% for error in form.director.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2 class="form-section-title">Rating &amp; Synopsis</h2>
+                        <div class="form-grid">
+                            <div class="form-field {% if form.rating.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.rating.id_for_label }}">{{ form.rating.label }}</label>
+                                {{ form.rating }}
+                                {% for error in form.rating.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field form-field--full">
+                                <span class="form-label">Quick Score Picker</span>
+                                <div class="rating-picker" role="group" aria-label="Select rating from 1 to 10">
+                                    {% for score in "123456789" %}
+                                    <button class="rating-chip" type="button" data-rating-chip="{{ score }}" aria-pressed="false">{{ score }}</button>
+                                    {% endfor %}
+                                    <button class="rating-chip" type="button" data-rating-chip="10" aria-pressed="false">10</button>
+                                </div>
+                                <div class="rating-hint">
+                                    <span>1 &middot; Skip</span>
+                                    <span>6 &middot; Solid</span>
+                                    <span>10 &middot; Masterpiece</span>
+                                </div>
+                            </div>
+
+                            <div class="form-field form-field--full {% if form.synopsis.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.synopsis.id_for_label }}">{{ form.synopsis.label }}</label>
+                                {{ form.synopsis }}
+                                {% for error in form.synopsis.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2 class="form-section-title">Media &amp; Placement</h2>
+                        <div class="form-grid">
+                            <div class="form-field form-field--full {% if form.poster_url.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.poster_url.id_for_label }}">{{ form.poster_url.label }}</label>
+                                {{ form.poster_url }}
+                                <span class="form-hint">Optional. Paste an <code>https://</code> image URL or <code>/static/images/posters/...</code>. Leave blank for a styled fallback poster.</span>
+                                {% for error in form.poster_url.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.backdrop_url.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.backdrop_url.id_for_label }}">{{ form.backdrop_url.label }}</label>
+                                {{ form.backdrop_url }}
+                                {% for error in form.backdrop_url.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field {% if form.trailer_url.errors %}has-error{% endif %}">
+                                <label class="form-label" for="{{ form.trailer_url.id_for_label }}">{{ form.trailer_url.label }}</label>
+                                {{ form.trailer_url }}
+                                {% for error in form.trailer_url.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                            </div>
+
+                            <div class="form-field form-field--full">
+                                <div class="toggle-row">
+                                    <label class="check-pill" for="{{ form.is_featured.id_for_label }}">
+                                        {{ form.is_featured }}
+                                        <span>{{ form.is_featured.label }}</span>
+                                    </label>
+                                    <label class="check-pill" for="{{ form.is_watchlist.id_for_label }}">
+                                        {{ form.is_watchlist }}
+                                        <span>{{ form.is_watchlist.label }}</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary btn-lg" type="submit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m5 12 5 5L20 7"></path>
+                            </svg>
+                            {% if is_edit %}Save Changes{% else %}Publish Movie{% endif %}
+                        </button>
+                        <a class="btn btn-ghost btn-lg" href="{% if is_edit %}{% url 'movie_detail' movie.pk %}{% else %}{% url 'list_movies' %}{% endif %}">Cancel</a>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="preview-panel" aria-label="Live movie poster preview">
+                <span class="preview-label">Live Poster Preview</span>
+                <article class="poster-card">
+                    <div class="poster-media">
+                        <img class="poster-img" data-preview-img alt="Poster preview" style="display: none;">
+                        <div class="poster-fallback poster-tone-0" data-preview-fallback>
+                            <span class="poster-fallback-monogram" data-preview-monogram aria-hidden="true">M</span>
+                            <span class="poster-fallback-title" data-preview-fallback-title>Movie Title</span>
+                            <span class="poster-fallback-sub" data-preview-fallback-sub>Year</span>
+                        </div>
+                        <div class="poster-top-bar">
+                            <span class="poster-rating">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8-5.1-4.7 6.9-.8z"></path>
+                                </svg>
+                                <span data-preview-score>&mdash;</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="poster-info">
+                        <span class="poster-title" data-preview-title>Movie Title</span>
+                        <span class="poster-meta" data-preview-meta>Year</span>
+                    </div>
+                </article>
+                <p class="preview-note">
+                    2:3 portrait poster preview matching the Home shelves and Browse catalog.
+                </p>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+<article class="poster-card">
+    <div class="poster-media">
+        {% if movie.poster_url %}
+        <img class="poster-img" src="{{ movie.poster_url }}" alt="{{ movie.moviename }} poster" loading="lazy">
+        {% else %}
+        <div class="poster-fallback poster-tone-{{ tone|default:'0' }}">
+            <span class="poster-fallback-monogram" aria-hidden="true">{{ movie.moviename|slice:":1" }}</span>
+            <span class="poster-fallback-title">{{ movie.moviename }}</span>
+            <span class="poster-fallback-sub">{{ movie.rdate|date:"Y" }}{% if movie.genre %} &middot; {{ movie.genre }}{% endif %}</span>
+        </div>
+        {% endif %}
+
+        <div class="poster-top-bar">
+            <span class="poster-rating" aria-label="Rated {{ movie.rating }} out of 10">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8-5.1-4.7 6.9-.8z"></path>
+                </svg>
+                {{ movie.rating }}
+            </span>
+
+            <form class="poster-watchlist-form" method="post" action="{% url 'toggle_watchlist' movie.pk %}" data-watchlist-form>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button
+                    class="poster-bookmark {% if movie.is_watchlist %}is-saved{% endif %}"
+                    type="submit"
+                    aria-pressed="{% if movie.is_watchlist %}true{% else %}false{% endif %}"
+                    aria-label="Toggle watchlist for {{ movie.moviename }}"
+                    title="{% if movie.is_watchlist %}Remove from Watchlist{% else %}Add to Watchlist{% endif %}"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <a class="poster-hover-overlay" href="{% url 'movie_detail' movie.pk %}" aria-label="View details for {{ movie.moviename }}">
+            <span class="poster-play-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5v14l11-7z"></path>
+                </svg>
+                Details
+            </span>
+        </a>
+    </div>
+
+    <div class="poster-info">
+        <a class="poster-title" href="{% url 'movie_detail' movie.pk %}">{{ movie.moviename }}</a>
+        <div class="poster-meta">
+            <span>{{ movie.rdate|date:"Y" }}</span>
+            {% if movie.genre %}<span>&middot; {{ movie.genre }}</span>{% endif %}
+            {% if movie.runtime_display %}<span>&middot; {{ movie.runtime_display }}</span>{% endif %}
+        </div>
+    </div>
+</article>
